@@ -1,6 +1,6 @@
 # Paper
 
-`main.tex` + `references.bib` build the note *A Lean 4 Formalization of Quadratic Lower Bounds for Envy-Free Cake Cutting, with an Improved Constant*. `main.pdf` is the compiled version.
+`main.tex` + `references.bib` build the note *Three Agents Need Six Queries: A Machine-Checked Lower Bound for Envy-Free Cake Cutting*. `main.pdf` is the compiled version.
 
 Build (TeX Live with bibtex):
 

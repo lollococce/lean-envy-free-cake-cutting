@@ -17,9 +17,10 @@ and gives j's piece value at least 1/2, while i's piece keeps value at most 1/3.
 So for n ≥ 3 every agent needs at least 2 queries. For n = 3 this raises the lower bound from
 3·⌊3/2⌋ = 3 to 6 queries.
 
-The argument uses interval Eval queries as in Robertson–Webb. In the "prefix" variant used by
-Procaccia and by Aziz et al., where one Eval reveals v([0,x]), one query reveals two pieces of
-information and the bound would be different.
+The argument uses interval Eval queries as in Robertson–Webb (and Procaccia 2009). It only uses
+that each query concerns a single interval, so it also applies to prefix queries v([0,x]); in that
+prefix count, 6 queries for n = 3 already follows from Lemma 4.2 of Aziz et al. (Dec 2026), while in
+the interval model their boundary counting gives only 3. This file formalizes the interval model.
 -/
 
 open MeasureTheory Set
