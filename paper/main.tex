@@ -26,7 +26,7 @@
 \begin{abstract}
 We describe a formalization, in Lean~4 with Mathlib, of classical results on fair cake cutting and of quadratic lower bounds on the number of Robertson--Webb queries needed for an envy-free division. The development proves the existence of envy-free allocations for two agents (cut-and-choose) and three agents (the Selfridge--Conway procedure), the existence of proportional allocations for any number of agents (Dubins--Spanier), and a small model of deterministic Robertson--Webb query protocols in which cut-and-choose is certified as a two-query protocol.
 
-The main result is a machine-checked lower bound valid for every number $n$ of agents: every deterministic Robertson--Webb protocol that always returns a complete envy-free allocation asks each agent at least $\lfloor n/2\rfloor$ queries on the uniform profile, and therefore uses at least $n\lfloor n/2\rfloor$ queries. Combined with cut-and-choose, this shows that the exact query complexity for two agents is $2$. The argument is the boundary form of the adversary perturbation introduced by Procaccia (2009), which gives about $n^2/8$ queries; the same formalization also proves Procaccia's bound with the improved constant $n(n-1)/2$, obtained by replacing his split into ``light'' and ``heavy'' pieces with an inequality between arithmetic and harmonic means. All theorems are checked by the Lean kernel and depend only on the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+The main result is a machine-checked lower bound valid for every number $n$ of agents: every deterministic Robertson--Webb protocol that always returns a complete envy-free allocation asks each agent at least $\lfloor n/2\rfloor$ queries on the uniform profile, and therefore uses at least $n\lfloor n/2\rfloor$ queries. Combined with cut-and-choose, this shows that the exact query complexity for two agents is $2$. A further, small new result concerns three or more agents: in the interval-query Robertson--Webb model, every such protocol must ask each agent at least two queries, because an agent asked only one interval query can be given a valuation that agrees with all her answers yet makes her envy another agent. For three agents this raises the lower bound from $3$ to $6$ queries; the Selfridge--Conway procedure uses about $14$. The argument is the boundary form of the adversary perturbation introduced by Procaccia (2009), which gives about $n^2/8$ queries; the same formalization also proves Procaccia's bound with the improved constant $n(n-1)/2$, obtained by replacing his split into ``light'' and ``heavy'' pieces with an inequality between arithmetic and harmonic means. All theorems are checked by the Lean kernel and depend only on the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
 
 The result must be read in context. On December 2, 2026, ``Tight Deterministic Bounds for Exact Envy-Free Cake Cutting'' proved that the deterministic query complexity of exact envy-free cake cutting is $\Theta(n^3)$, with Lean formalizations, and its overview sketches the boundary argument that gives a quadratic bound. That work subsumes the asymptotic content of the bounds formalized here. Our contribution is a formalization note: a machine-checked, fully explicit quadratic bound for all $n$, which for $n<1000$ is larger than the explicit cubic lower bound $\lfloor n/10\rfloor^3/2$ stated there for $n\ge 10$, together with the exact value for $n=2$. The Lean sources, the paper sources and the axiom audit are in the accompanying repository.
 
@@ -52,6 +52,7 @@ Several parts of this area have recently been formalized in Lean. EconCSLib~\cit
 \item A model of deterministic Robertson--Webb protocols as decision trees, with an execution relation that allows any legal answer to a cut query (Section~\ref{sec:rw}).
 \item A formalization of Procaccia's quadratic lower bound with the explicit constant $n(n-1)/2$ (Section~\ref{sec:procaccia}).
 \item The main result: a formalization of the sharper bound $n\lfloor n/2\rfloor$, via the statement that each agent is queried at least $\lfloor n/2\rfloor$ times, and the exact complexity $2$ for two agents (Section~\ref{sec:sharp}).
+\item A new bound for $n\ge 3$: each agent is queried at least twice, so three agents need at least $6$ queries, compared with $3$ from the general bounds (Section~\ref{sec:three}).
 \item A map from the mathematical statements to Lean declarations, and reproducibility information (Sections~\ref{sec:map} and~\ref{sec:repro}).
 \end{enumerate}
 
@@ -298,10 +299,37 @@ Every protocol for two agents that is correct for envy-freeness uses at least $2
 For $n=2$, Theorem~\ref{thm:sharp} gives $q\ge 2\cdot 1 = 2$, and \lean{Cake.cutAndChooseRW\_correct} and \lean{Cake.cutAndChooseRW\_runs} give the matching upper bound.
 \end{proof}
 
+\subsection{Three or more agents: two queries per agent}
+\label{sec:three}
+
+For $n=3$ the bounds above give only $3$ queries, one per agent. The following argument, which we have not found stated in the literature, shows that one query per agent is never enough once $n\ge 3$. It uses that an evaluation query reveals the value of a single interval $[a,b]$, and that a cut query returning $y$ reveals the value of the single interval $[a,y]$. The proof only uses that each query concerns one interval, so it applies equally to the prefix queries $v_i([0,x])$ counted in the lower-bound part of~\cite{cubic2026}, which are interval queries with left endpoint $0$; we formalize only the interval model of Section~\ref{sec:rw}. The model matters in a different way: a protocol whose single query could reveal the values of several unrelated sets would escape the argument.
+
+\begin{theorem}[Two queries per agent; \lean{Cake.each\_agent\_twice}]
+\label{thm:twice}
+Let $n\ge 3$ and let $P$ be correct for envy-freeness. In every run of $P$ on the uniform profile, every agent is asked at least $2$ queries. Consequently every such run uses at least $2n$ queries (\lean{Cake.twice\_lower\_bound}), and for $n\ge 3$ at least $n\max(\lfloor n/2\rfloor,2)$ queries (\lean{Cake.combined\_lower\_bound}).
+\end{theorem}
+
+\begin{theorem}[Three agents; \lean{Cake.three\_agents\_six}, \lean{Cake.three\_agents\_six\_exists}]
+\label{thm:three}
+Every deterministic Robertson--Webb protocol for three agents that always returns a complete envy-free allocation uses at least $6$ queries on the uniform profile.
+\end{theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:twice}]
+Theorem~\ref{thm:each} already gives at least one query per agent. Suppose agent $i$ is asked exactly one query, and let $[a,b]$ be the interval it concerns (\lean{Cake.single\_entry}). Let $(A_1,\dots,A_n)$ be the output. By Lemma~\ref{lem:equal} every piece has length $1/n\le 1/3$. The cake splits into $Q=[a,b]\cap\cake$ and $Q'=\cake\setminus[a,b]$. One of them, call it $J$, has length $\lambda(J)\ge 1/2$, and either $J\subseteq[a,b]$ or $J$ is disjoint from $[a,b]$. Since $\lambda(A_i)=1/n<1/2$, the set $H=J\setminus A_i$ has positive length, so $E=H\cap A_j$ has positive length for some $j$. Then $j\ne i$.
+
+Define the valuation
+\[
+w(S)=\lambda\bigl(S\cap(\cake\setminus J)\bigr)+\frac{\lambda(J)}{\lambda(E)}\,\lambda(S\cap E),
+\]
+which moves all the value of $J$ onto $E$. It is a probability measure without atoms and has $w(\cake)=1$. For every set $S$ that contains $J$ or is disjoint from $J$, $w(S)=\lambda(S\cap\cake)$ (\lean{Cake.massMover\_agree}). In particular $w$ gives agent $i$'s one query the same answer as the uniform valuation. By indistinguishability (Lemma~\ref{lem:transfer}) the protocol run on the profile in which $i$ has valuation $w$ produces the same allocation. But $w(A_j)\ge\lambda(J)\ge 1/2$, while $w(A_i)=\lambda(A_i\setminus J)\le 1/n<1/2$ because $A_i\cap E=\emptyset$. So $i$ envies $j$, a contradiction.
+\end{proof}
+
+Indistinguishability from the uniform profile alone cannot give more than $6$ for $n=3$: if each agent is asked the values of $[0,1/3]$ and $[1/3,2/3]$ and receives the uniform answers, then every valuation consistent with those answers gives each of the three thirds value $1/3$, so the allocation into thirds is envy-free for all of them. Lower bounds above $6$ would need adversaries that do not answer uniformly. The best upper bound we know of for three agents is the Selfridge--Conway procedure, at about $14$ queries in the standard accounting, so the exact $3$-agent complexity remains open (and we do not formalize the upper bound). For $n\ge 4$ we have $\lfloor n/2\rfloor\ge 2$, so Theorem~\ref{thm:twice} improves on Theorem~\ref{thm:sharp} only for $n=3$.
+
 \subsection{Comparison of the bounds}
 \label{sec:compare}
 
-For every $n$, $n\lfloor n/2\rfloor \ge n(n-1)/2$, with equality when $n$ is odd, so Theorem~\ref{thm:sharp} is at least as strong as Theorem~\ref{thm:procaccia}. For example, it gives $2,3,8,10$ for $n=2,3,4,5$, where $n(n-1)/2$ gives $1,3,6,10$.
+For every $n$, $n\lfloor n/2\rfloor \ge n(n-1)/2$, with equality when $n$ is odd, so Theorem~\ref{thm:sharp} is at least as strong as Theorem~\ref{thm:procaccia}. For example, it gives $2,3,8,10$ for $n=2,3,4,5$, where $n(n-1)/2$ gives $1,3,6,10$. With Theorem~\ref{thm:twice}, the bound for $n=3$ becomes $6$.
 
 Theorem 4.1 of~\cite{cubic2026} states that for $n\ge 10$, every deterministic protocol that always returns a complete, exactly envy-free allocation uses more than $\lfloor n/10\rfloor^3/2$ queries on some input. For $2\le n\le 999$ we have $n\lfloor n/2\rfloor > \lfloor n/10\rfloor^3/2$, and the two quantities are equal at $n=1000$. So for small and moderate $n$, the explicit quadratic bound proved here is the larger of the two explicit lower bounds, even though the cubic bound is asymptotically stronger and, unlike ours, is stated for valuations with densities close to uniform. This comparison is between the stated numerical bounds; the models differ in detail (see Section~\ref{sec:scope}), and we have not formalized the cubic bound.
 
@@ -312,7 +340,8 @@ Theorem 4.1 of~\cite{cubic2026} states that for $n\ge 10$, every deterministic p
 \item The bounds concern deterministic protocols. We do not formalize randomized protocols.
 \item Pieces may be arbitrary measurable sets. This is natural for a lower bound, but a reader comparing with sources that restrict pieces to finite unions of intervals should keep the difference in mind.
 \item Our query syntax lets an evaluation query name any real endpoints $a,b$, not only points in $\cake$ or previously produced cut points. A lower bound proved against a larger set of allowed queries applies to a restricted model as well, but we have not formalized a translation between model variants. Also, our transcript records both endpoints of each queried interval, so each query contributes at most two points, as in the counting above.
-\item The lower bounds are proved on the uniform profile. We do not claim that $n\lfloor n/2\rfloor$ is tight for $n\ge 3$.
+\item The lower bounds are proved on the uniform profile. We do not claim that $n\lfloor n/2\rfloor$ is tight for $n\ge 4$, or that $6$ is tight for $n=3$.
+\item Theorem~\ref{thm:twice} uses that one query reveals the value of a single interval. It would not hold for richer query types that reveal values of several sets at once.
 \end{itemize}
 
 \section{Map of statements to Lean declarations}
@@ -347,6 +376,10 @@ Counting cells (Lemma~\ref{lem:cells}) & \lean{Cake.cells\_count} & \lean{SharpB
 Each agent queried (Theorem~\ref{thm:each}) & \lean{Cake.each\_agent\_queried} & \lean{SharpBound.lean} \\
 Main theorem, $n\lfloor n/2\rfloor$ (Theorem~\ref{thm:sharp}) & \lean{Cake.sharp\_lower\_bound}, \lean{Cake.sharp\_lower\_bound\_exists} & \lean{SharpBound.lean} \\
 Exact complexity $2$ for two agents (Theorem~\ref{thm:two}) & \lean{Cake.two\_agents\_exact} & \lean{SharpBound.lean} \\
+Adversary moving a region's value & \lean{Cake.moveMass\_apply}, \lean{Cake.massMover\_agree} & \lean{ThreeAgents.lean} \\
+A single query names one interval & \lean{Cake.single\_entry} & \lean{ThreeAgents.lean} \\
+Two queries per agent, $n\ge 3$ (Theorem~\ref{thm:twice}) & \lean{Cake.each\_agent\_twice}, \lean{Cake.twice\_lower\_bound}, \lean{Cake.combined\_lower\_bound} & \lean{ThreeAgents.lean} \\
+Three agents need $6$ (Theorem~\ref{thm:three}) & \lean{Cake.three\_agents\_six}, \lean{Cake.three\_agents\_six\_exists} & \lean{ThreeAgents.lean} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -360,7 +393,7 @@ lake exe cache get          # optional: download prebuilt Mathlib
 lake build                  # build the library LeanCake
 lake env lean Axioms.lean   # print the axioms used by each theorem
 \end{verbatim}
-The sources contain no \lean{sorry}, \lean{admit}, \lean{native\_decide} or custom \lean{axiom} declarations. The output of the axiom audit, committed as \lean{axioms-output.txt}, reads, for each of the 26 listed declarations,
+The sources contain no \lean{sorry}, \lean{admit}, \lean{native\_decide} or custom \lean{axiom} declarations. The output of the axiom audit, committed as \lean{axioms-output.txt}, reads, for each of the 34 listed declarations,
 \begin{verbatim}
 '<name>' depends on axioms: [propext, Classical.choice, Quot.sound]
 \end{verbatim}
@@ -370,7 +403,7 @@ The paper sources are in \lean{paper/} and can be built with \lean{pdflatex} and
 
 \section{Conclusion}
 
-We formalized in Lean~4 the classical existence results for envy-free and proportional cake cutting, Procaccia's adversary lower bound with the constant $n(n-1)/2$, and the sharper bound $n\lfloor n/2\rfloor$, which also gives the exact complexity $2$ for two agents. Since the deterministic complexity is now known to be $\Theta(n^3)$~\cite{cubic2026}, these quadratic bounds are of historical and expository interest, and they remain numerically competitive for small $n$. The development may be useful as a small, self-contained reference formalization of the Robertson--Webb model and of indistinguishability arguments, for example as a candidate contribution to a shared library such as EconCSLib.
+We formalized in Lean~4 the classical existence results for envy-free and proportional cake cutting, Procaccia's adversary lower bound with the constant $n(n-1)/2$, and the sharper bound $n\lfloor n/2\rfloor$, which also gives the exact complexity $2$ for two agents. We also proved that for $n\ge 3$ each agent must be queried at least twice, which gives at least $6$ queries for three agents, up from $3$. Since the deterministic complexity is now known to be $\Theta(n^3)$~\cite{cubic2026}, these quadratic bounds are of historical and expository interest, and they remain numerically competitive for small $n$. The development may be useful as a small, self-contained reference formalization of the Robertson--Webb model and of indistinguishability arguments, for example as a candidate contribution to a shared library such as EconCSLib.
 
 \bibliographystyle{plain}
 \bibliography{references}

@@ -28,3 +28,11 @@ open Cake
 #print axioms Cake.sharp_lower_bound
 #print axioms Cake.sharp_lower_bound_exists
 #print axioms Cake.two_agents_exact
+#print axioms Cake.moveMass_apply
+#print axioms Cake.massMover_agree
+#print axioms Cake.single_entry
+#print axioms Cake.each_agent_twice
+#print axioms Cake.twice_lower_bound
+#print axioms Cake.three_agents_six
+#print axioms Cake.three_agents_six_exists
+#print axioms Cake.combined_lower_bound
