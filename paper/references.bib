@@ -58,15 +58,15 @@
 }
 
 @misc{cubic2026,
-  author       = {{Aziz, Br\^{a}nzei, Farhadi, Hajiaghayi, Mackenzie, Procaccia, Psomas, Ramakrishnan, Shah, Suzuki, and Ye (contributors)}},
+  author       = {Aziz, Haris and Br{\^a}nzei, Simina and Farhadi, Alireza and Hajiaghayi, MohammadTaghi and Mackenzie, Simon and Procaccia, Ariel D. and Psomas, Alexandros and Ramakrishnan, Prasanna and Shah, Nisarg and Suzuki, Mashbat and Ye, Qilin},
   title        = {Tight Deterministic Bounds for Exact Envy-Free Cake Cutting},
-  howpublished = {Hexagon, version 2, 2 December 2026},
+  howpublished = {Hexagon preprint hexagon:2612.00180v2, version 2, 2 December 2026},
   year         = {2026},
   url          = {https://hexagonmath.org/2612.00180v2}
 }
 
 @misc{caimalikmani2018,
-  author       = {Cai, B. and Malik, A. and Mani, N. and Ramakrishnan, P.},
+  author       = {Cai, Bryce and Malik, Ali and Mani, Nitya and Ramakrishnan, Prasanna},
   title        = {Envy Free Cake Cutting},
   howpublished = {CS 269I project manuscript, Stanford University, 6 December 2018},
   note         = {Cited as reference [9] of \cite{cubic2026}; not consulted directly}
@@ -103,7 +103,8 @@
   series    = {Lecture Notes in Computer Science},
   pages     = {625--635},
   publisher = {Springer},
-  year      = {2021}
+  year      = {2021},
+  doi       = {10.1007/978-3-030-79876-5_37}
 }
 
 @inproceedings{mathlib2020,
@@ -112,7 +113,8 @@
   booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},
   pages     = {367--381},
   publisher = {ACM},
-  year      = {2020}
+  year      = {2020},
+  doi       = {10.1145/3372885.3373824}
 }
 
 @misc{amanatidis2018,
@@ -125,6 +127,7 @@
 @article{segalhalevi2016,
   author  = {Segal-Halevi, Erel and Hassidim, Avinatan and Aumann, Yonatan},
   title   = {Waste Makes Haste: Bounded Time Algorithms for Envy-Free Cake Cutting with Free Disposal},
+  pages   = {1--32},
   journal = {ACM Transactions on Algorithms},
   volume  = {13},
   number  = {1},
@@ -137,14 +140,17 @@
   title     = {The Query Complexity of Cake Cutting},
   booktitle = {Advances in Neural Information Processing Systems 35 (NeurIPS 2022)},
   year      = {2022},
+  pages     = {37905--37919},
+  doi       = {10.52202/068431-2747},
   note      = {arXiv:1705.02946}
 }
 
 @article{stromquist2008,
   author  = {Stromquist, Walter},
   title   = {Envy-Free Cake Divisions Cannot be Found by Finite Protocols},
-  journal = {Electronic Journal of Combinatorics},
+  journal = {The Electronic Journal of Combinatorics},
   volume  = {15},
+  number  = {1},
   pages   = {R11},
   year    = {2008},
   doi     = {10.37236/735}
@@ -157,7 +163,9 @@
   editor    = {Brandt, Felix and Conitzer, Vincent and Endriss, Ulle and Lang, J{\'e}r{\^o}me and Procaccia, Ariel D.},
   publisher = {Cambridge University Press},
   chapter   = {13},
-  year      = {2016}
+  pages     = {311--330},
+  year      = {2016},
+  doi       = {10.1017/CBO9781107446984.014}
 }
 
 @inproceedings{hollenderrubinstein2023,
@@ -172,8 +180,9 @@
 @misc{azizmackenzie4,
   author       = {Aziz, Haris and Mackenzie, Simon},
   title        = {A Discrete and Bounded Envy-Free Cake Cutting Protocol for Four Agents},
-  howpublished = {arXiv:1508.05143; STOC 2016},
-  year         = {2016}
+  howpublished = {Proceedings of the 48th Annual ACM Symposium on Theory of Computing (STOC 2016), pages 454--464; arXiv:1508.05143},
+  year         = {2016},
+  doi          = {10.1145/2897518.2897522}
 }
 
 @misc{akrami2026,
@@ -182,4 +191,11 @@
   howpublished = {Lecture notes, University of Bonn, \url{https://hanoon.github.io/Fair-Division-Course/notes/lecture-02-notes.pdf}},
   year         = {2026},
   note         = {Dated 19 October 2026; accessed 15 December 2026}
+}
+
+@misc{ourrepo,
+  author       = {Coacci, Lorenzo},
+  title        = {lean-envy-free-cake-cutting: {Lean} 4 formalization of envy-free cake cutting and lower bounds},
+  howpublished = {GitHub repository, \url{https://github.com/lollococce/lean-envy-free-cake-cutting}, commit \texttt{e66cfcd}},
+  year         = {2026}
 }

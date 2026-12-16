@@ -3,6 +3,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage[hypcap=false]{caption}
 \usepackage{array}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
@@ -12,26 +13,28 @@
 \newtheorem{lemma}[theorem]{Lemma}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
 
 \newcommand{\cake}{[0,1]}
 \newcommand{\lean}[1]{{\small\nolinkurl{#1}}}
 
 \title{Three Agents Need Six Queries:\\ A Machine-Checked Lower Bound for Envy-Free Cake Cutting}
-\author{Lorenzo Coacci}
+\author{Lorenzo Coacci\\ \normalsize Independent researcher}
 \date{December 15, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We prove, and check in Lean~4 with Mathlib, that every deterministic Robertson--Webb protocol that always returns a complete envy-free allocation of a cake among three agents must ask at least $6$ queries. More generally, for every $n\ge 3$ such a protocol must ask every agent at least two queries, so it uses at least $2n$ queries. The query model is the standard one: an evaluation query returns the value $v_i([a,b])$ of one interval, and a cut query returns a point $y$ with $v_i([a,y])=\alpha$. The argument is short. Against uniform valuations, a single query tells the protocol only how agent $i$'s value is split between one interval and its complement, and one of these two regions has length at least $1/2$. An adversary can move all of that region's value into a part of another agent's piece, without changing agent $i$'s answer; since every piece has length $1/n\le 1/3$, agent $i$ then envies that agent.
+We prove, and verify in Lean~4 with Mathlib, that every deterministic protocol in the Robertson--Webb model that always returns a complete envy-free allocation of a cake among three agents must ask at least $6$ queries. More generally, for every $n\ge 3$, every such protocol asks every agent at least two queries, and hence uses at least $2n$ queries. The model is the standard interval-query model: an evaluation query returns the value $v_i([a,b])$ of an interval, and a cut query returns a point $y$ with $v_i([a,y])=\alpha$.
 
-Before this note, the explicit lower bounds that apply to three agents in this model gave $3$ queries, one per agent, while the best upper bound we know of is the Selfridge--Conway procedure, with at most $14$ queries ($13$ in one accounting). To the best of our knowledge, after the literature search described in Section~\ref{sec:search}, the bound of $6$ interval queries for three agents has not been stated before. If queries are instead counted as prefix queries $v_i([0,x])$, as in the lower-bound part of the recent $\Theta(n^3)$ result~\cite{cubic2026}, the number $6$ already follows from Lemma~4.2 there; the new point is that the bound survives in the interval-query model, where boundary counting gives only $3$.
+The argument is short. Run the protocol on the profile in which every agent has the uniform valuation; then every piece has length $1/n\le 1/3$. A single query to agent $i$ reveals only how $i$'s value is split between one interval and its complement, and one of these two regions has length at least $1/2$. An adversary can move all of that region's value into a part of another agent's piece without changing agent $i$'s answer, and agent $i$ then envies that agent.
 
-The same development formalizes the existence of envy-free allocations for two and three agents (cut-and-choose and Selfridge--Conway) and of proportional allocations for any number of agents (Dubins--Spanier); Procaccia's quadratic lower bound with the explicit constant $n(n-1)/2$; the boundary-counting bound $n\lfloor n/2\rfloor$ sketched in~\cite{cubic2026}; and the exact complexity $2$ for two agents. All theorems are checked by the Lean kernel and depend only on the standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. The argument is elementary, and asymptotically all of these bounds are subsumed by the $\Theta(n^3)$ result; their interest lies in exact values for small $n$. The exact complexity for three agents, between $6$ and $14$, remains open.
+Previously, the explicit lower bounds that apply to three agents in the interval-query model gave $3$ queries, one per agent; the best upper bound we know of is the Selfridge--Conway procedure, with at most $14$ queries ($13$ in one accounting). To the best of our knowledge, after the literature search described in Section~\ref{sec:search}, the bound of $6$ interval queries for three agents has not been stated before. If queries are instead counted as prefix queries $v_i([0,x])$, as in the lower-bound part of the recent $\Theta(n^3)$ result~\cite{cubic2026}, the number $6$ already follows from the boundary-certification lemma there (Lemma~4.3); the new point is that the bound survives in the interval-query model, where boundary counting gives only $3$.
 
-\medskip
-\noindent\emph{Note on provenance.} This work was produced with substantial assistance from AI agents, which wrote the Lean code, carried out the literature search and drafted this note at the author's direction. The author is responsible for its content.
+The same Lean development formalizes the existence of envy-free allocations for two and three agents (cut-and-choose and Selfridge--Conway) and of proportional allocations for any number of agents (Dubins--Spanier); Procaccia's quadratic lower bound with the explicit constant $n(n-1)/2$; the boundary-counting bound $n\lfloor n/2\rfloor$ sketched in~\cite{cubic2026}; and the exact complexity $2$ for two agents. All theorems are checked by the Lean kernel and depend only on the standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. The argument is elementary, and asymptotically these bounds are subsumed by the $\Theta(n^3)$ result; their interest lies in exact values for small $n$. The exact complexity for three agents, between $6$ and $14$, remains open.
+
 \end{abstract}
 
 \section{Introduction}
@@ -46,6 +49,9 @@ The complexity of finding such allocations is measured in the query model of Rob
 \paragraph{Three agents.}
 For a fixed small number of agents, the exact deterministic query complexity of envy-free cake cutting is known only for $n=2$: cut-and-choose uses two queries, and two are necessary. For $n=3$ the Selfridge--Conway procedure uses at most $14$ queries~\cite{amanatidis2018,akrami2026}, or $13$ in the accounting of Segal-Halevi, Hassidim and Aumann~\cite{segalhalevi2016}. The explicit lower bounds are asymptotic or are stated for larger $n$. Procaccia's argument~\cite{procaccia2009}, in the explicit form $n(n-1)/2$ proved below, and the boundary-counting bound $n\lfloor n/2\rfloor$ both give $3$ for $n=3$, and the cubic lower bound of~\cite{cubic2026} is stated for $n\ge 10$. Results specific to three agents concern connected pieces: no finite protocol finds a connected envy-free allocation~\cite{stromquist2008}, and $\Theta(\log(1/\varepsilon))$ queries are necessary and sufficient for a connected $\varepsilon$-envy-free allocation~\cite{branzeinisan2022}. Our main result raises the lower bound for exact envy-freeness among three agents, with arbitrary measurable pieces, from $3$ to $6$.
 
+\paragraph{Relation to the prefix-query argument.}
+The distinction between query models matters for novelty. The lower-bound part of~\cite{cubic2026} works with \emph{prefix queries}, which evaluate the cumulative value $v_i([0,x])$ at a point or invert it, and notes that an interval evaluation is simulated by two prefix evaluations. In that model, the boundary-certification lemma (Lemma~4.3 of~\cite{cubic2026}) implies that on the uniform profile every agent must be queried at every boundary of the output partition. For three agents there are at least two boundaries and each prefix query contributes one query point, so three agents need at least $6$ prefix queries. An interval query contributes up to two query points, so the same counting gives only $3$ interval queries, which is exactly the bound of $n\lfloor n/2\rfloor$ for $n=3$. Our contribution is to show that $6$ still holds when each query may be an arbitrary interval query. We discuss this in detail in Section~\ref{sec:three}.
+
 \paragraph{Related formalizations.}
 Several parts of this area have recently been formalized in Lean. EconCSLib~\cite{econcslib} contains cut-and-choose and the Dubins--Spanier proportional existence theorem. Mackenzie~\cite{mackenzierepo} formalized the Aziz--Mackenzie bounded protocol, including its query bound; version 13 of the arXiv record of that protocol (December 1, 2026) also records a machine-checked Lean proof~\cite{azizmackenziearxiv}. The repository accompanying the $\Theta(n^3)$ result~\cite{cubicrepo} reports complete Lean verifications of both the $O(n^3)$ upper bound and the $\Omega(n^3)$ lower bound (an update dated December 14, 2026). We have not built or independently checked these external developments. Our formalization was written independently and does not import from them.
 
@@ -55,7 +61,7 @@ Several parts of this area have recently been formalized in Lean. EconCSLib~\cit
 \item A Lean model of deterministic Robertson--Webb protocols as decision trees, with an execution relation that allows any legal answer to a cut query, and an indistinguishability lemma (Section~\ref{sec:rw}).
 \item Machine-checked versions of known quadratic bounds: Procaccia's bound with the explicit constant $n(n-1)/2$ (Section~\ref{sec:procaccia}), and the boundary-counting bound $n\lfloor n/2\rfloor$ sketched in~\cite{cubic2026}, which gives the exact complexity $2$ for two agents (Section~\ref{sec:sharp}).
 \item Formal existence proofs for cut-and-choose, Selfridge--Conway and Dubins--Spanier with measurable pieces (Section~\ref{sec:existence}).
-\item A description of our literature search (Section~\ref{sec:search}), open problems (Section~\ref{sec:open}), a map from statements to Lean declarations (Section~\ref{sec:map}) and reproducibility information (Section~\ref{sec:repro}).
+\item A description of our literature search (Section~\ref{sec:search}), open problems (Section~\ref{sec:open}), a map from statements to Lean declarations (Section~\ref{sec:map}) and a description of the Lean artifact and how to rebuild it (Section~\ref{sec:repro}).
 \end{enumerate}
 
 \section{The model}
@@ -93,21 +99,21 @@ The function $x\mapsto \mu(S\cap(-\infty,x])$ equals $0$ at $x=0$ and $\mu(S)$ a
 \section{Existence results}
 \label{sec:existence}
 
-\begin{theorem}[Cut-and-choose]
+\begin{theorem}[Cut-and-choose; \lean{Cake.cut\_and\_choose}]
 \label{thm:cc}
 For any two valuations there is $x\in\cake$ such that agent $0$ values $\cake\cap(-\infty,x]$ at $1/2$, and an envy-free allocation that gives the two sides of this cut to the two agents.
 \end{theorem}
 
 Agent $0$ cuts at the point given by Lemma~\ref{lem:cut}, and agent $1$ receives the side it prefers. The Lean statement is \lean{Cake.cut\_and\_choose}; \lean{Cake.exists\_envyFree\_two} is the existence statement alone. We also prove that envy-freeness implies proportionality for allocations of the whole cake (\lean{Cake.EnvyFree.proportional}).
 
-\begin{theorem}[Selfridge--Conway]
+\begin{theorem}[Selfridge--Conway; \lean{Cake.selfridge\_conway}]
 \label{thm:sc}
 For any three valuations there is an envy-free allocation.
 \end{theorem}
 
 The Lean proof (\lean{Cake.selfridge\_conway}) follows the procedure. In stage 1, agent $0$ divides the cake into three pieces of equal value to itself; agent $1$ trims its favorite piece down to its second favorite; agent $2$ picks first, agent $1$ picks next and must take the trimmed piece if it is still available, and agent $0$ takes the rest. In stage 2, the trimmings are divided: the agent among $1,2$ who did not receive the trimmed piece cuts them into three equal parts, the agent who received the trimmed piece picks first, then agent $0$, and the cutter takes the last part. The key invariant is that agent $0$ has an \emph{irrevocable advantage}: the agent who received the trimmed piece values agent $0$'s stage-1 piece at least as much as its own, and this advantage survives the division of the trimmings because that agent picks before agent $0$. Combining the two stages gives an envy-free allocation of the whole cake, which is also proportional (\lean{Cake.exists\_proportional\_three}).
 
-\begin{theorem}[Dubins--Spanier]
+\begin{theorem}[Dubins--Spanier; \lean{Cake.dubins\_spanier}]
 \label{thm:ds}
 For any $n\ge 1$ valuations there is a proportional allocation.
 \end{theorem}
@@ -126,7 +132,7 @@ A cut query can have several legal answers, for instance when a subinterval has 
 
 In Lean, a protocol for $n$ agents is a decision tree (\lean{Cake.Protocol}) with three constructors: \lean{done A}, which stops and outputs pieces $A$; \lean{eval i a b k}, which asks $\mathrm{Eval}(i,a,b)$ and continues with the subtree $k(e)$ chosen according to the answer $e$; and \lean{cut i a $\alpha$ k}, which asks $\mathrm{Cut}(i,a,\alpha)$ and continues with $k(y)$. Since the continuation is an arbitrary function of the answer, the tree is fixed in advance but may branch on answers in any way. The relation \lean{Cake.Exec v P A q} means that running $P$ with truthful answers according to the profile $v$ can end with pieces $A$ after exactly $q$ queries, where a cut query may be answered by any legal point $y\in\cake$. Protocols are deterministic, and correctness below quantifies over all legal cut answers.
 
-As a sanity check, cut-and-choose is written as the tree \lean{cutAndChooseRW}: ask agent $0$ for $\mathrm{Cut}(0,0,1/2)$, then ask agent $1$ for $\mathrm{Eval}(1,0,y)$, and give agent $1$ the side it prefers. The theorem \lean{Cake.cutAndChooseRW\_correct} states that every execution uses exactly two queries and outputs an envy-free allocation, and \lean{Cake.cutAndChooseRW\_runs} states that an execution exists for every profile.
+As a sanity check, cut-and-choose is written as the tree \lean{Cake.cutAndChooseRW}: ask agent $0$ for $\mathrm{Cut}(0,0,1/2)$, then ask agent $1$ for $\mathrm{Eval}(1,0,y)$, and give agent $1$ the side it prefers. The theorem \lean{Cake.cutAndChooseRW\_correct} states that every execution uses exactly two queries and outputs an envy-free allocation, and \lean{Cake.cutAndChooseRW\_runs} states that an execution exists for every profile.
 
 \begin{definition}[Correctness]
 A protocol $P$ is \emph{correct for envy-freeness} (\lean{Cake.CorrectEF}) if for every profile $v$, every output $A$ and every $q$, whenever $\mathrm{Exec}(v,P,A,q)$ holds, the pieces $A$ form an allocation of the cake that is envy-free for $v$.
@@ -222,7 +228,7 @@ q \;\ge\; n\left\lfloor \frac{n}{2}\right\rfloor .
 If $P$ has a run for every profile, some profile has a run with at least $n\lfloor n/2\rfloor$ queries (\lean{Cake.sharp\_lower\_bound\_exists}).
 
 \paragraph{Attribution.}
-The idea is not new. Section 1.2 of~\cite{cubic2026} sketches it: if all agents value the cake by length, each must receive length $1/n$; if a boundary between two pieces was never an endpoint of a query to an agent, a little of that agent's value could be shifted across the boundary, creating envy without changing any of its answers; hence each agent must be queried at each of at least $n-1$ boundaries, which gives a quadratic lower bound. The formal version there is Lemma 4.2, which uses Procaccia's perturbation between query points~\cite[Lemmas 3.3--3.4]{procaccia2009} and credits Cai, Malik, Mani and Ramakrishnan~\cite[Lemma A.1]{caimalikmani2018} with observing the boundary constraint for two agents with identical valuations. We have not consulted~\cite{caimalikmani2018} directly and rely on the description in~\cite{cubic2026}. What we add is a machine-checked statement of this counting for general measurable pieces and for every $n$, in the interval-query model of Section~\ref{sec:rw}.
+The idea is not new. Section 1.2 of~\cite{cubic2026} sketches it: if all agents value the cake by length, each must receive length $1/n$; if a boundary between two pieces was never an endpoint of a query to an agent, a little of that agent's value could be shifted across the boundary, creating envy without changing any of its answers; hence each agent must be queried at each of at least $n-1$ boundaries, which gives a quadratic lower bound. The formal ingredient there is the boundary-certification lemma, Lemma 4.3, whose consequences are collected in the warm-up Proposition 4.4, which gives $n(n-1)/2$; Lemma 4.3 uses Procaccia's perturbation between query points~\cite[Lemmas 3.3--3.4]{procaccia2009} and credits Cai, Malik, Mani and Ramakrishnan~\cite[Lemma A.1]{caimalikmani2018} with observing the boundary constraint for two agents with identical valuations. We have not consulted~\cite{caimalikmani2018} directly and rely on the description in~\cite{cubic2026}. What we add is a machine-checked statement of this counting for general measurable pieces and for every $n$, in the interval-query model of Section~\ref{sec:rw}.
 
 \subsection{Proof}
 
@@ -326,10 +332,16 @@ w(S)=\lambda\bigl(S\cap(\cake\setminus J)\bigr)+\frac{\lambda(J)}{\lambda(E)}\,\
 which moves all the value of $J$ onto $E$. It is a probability measure without atoms and has $w(\cake)=1$. For every set $S$ that contains $J$ or is disjoint from $J$, $w(S)=\lambda(S\cap\cake)$ (\lean{Cake.massMover\_agree}). In particular $w$ gives agent $i$'s one query the same answer as the uniform valuation. By indistinguishability (Lemma~\ref{lem:transfer}) the protocol run on the profile in which $i$ has valuation $w$ produces the same allocation. But $w(A_j)\ge\lambda(J)\ge 1/2$, while $w(A_i)=\lambda(A_i\setminus J)\le 1/n<1/2$ because $A_i\cap E=\emptyset$. So $i$ envies $j$, a contradiction.
 \end{proof}
 
-Indistinguishability from the uniform profile alone cannot give more than $6$ for $n=3$: if each agent is asked the values of $[0,1/3]$ and $[1/3,2/3]$ and receives the uniform answers, then every valuation consistent with those answers gives each of the three thirds value $1/3$, so the allocation into thirds is envy-free for all of them. Lower bounds above $6$ would need adversaries that do not answer uniformly. The best upper bound we know of for three agents is the Selfridge--Conway procedure, with at most $14$ queries~\cite{amanatidis2018,akrami2026}, or $13$ in the accounting of~\cite{segalhalevi2016}, so the exact $3$-agent complexity remains open (Section~\ref{sec:open}). We do not formalize the upper bound. For $n\ge 4$ we have $\lfloor n/2\rfloor\ge 2$, so Theorem~\ref{thm:twice} improves on Theorem~\ref{thm:sharp} only for $n=3$.
+Indistinguishability from the uniform profile alone cannot give more than $6$ for $n=3$: if each agent is asked the values of $[0,1/3]$ and $[1/3,2/3]$ and receives the uniform answers, then every valuation consistent with those answers gives each of the three thirds value $1/3$, so the allocation into thirds is envy-free for all of them. Lower bounds above $6$ would need adversaries that do not answer uniformly.
+
+\begin{remark}
+The limitation above is informal and is not formalized in Lean: we do not prove that no argument based on uniform answers can exceed $6$. It indicates only that a uniform-answer adversary, on its own, does not appear to be enough to raise the three-agent bound.
+\end{remark}
+
+The best upper bound we know of for three agents is the Selfridge--Conway procedure, with at most $14$ queries~\cite{amanatidis2018,akrami2026}, or $13$ in the accounting of~\cite{segalhalevi2016}, so the exact $3$-agent complexity remains open (Section~\ref{sec:open}). We do not formalize the upper bound. For $n\ge 4$ we have $\lfloor n/2\rfloor\ge 2$, so Theorem~\ref{thm:twice} improves on Theorem~\ref{thm:sharp} only for $n=3$.
 
 \paragraph{Other query models.}
-The proof uses only that each query concerns one interval, so it also applies to prefix queries, which evaluate $v_i([0,x])$ or invert it: these are interval queries with left endpoint $0$. We formalize only the interval model of Section~\ref{sec:rw}. In the prefix model, however, the bound $6$ for three agents is not new. Lemma~4.2 of~\cite{cubic2026} shows that, on a run where an agent values her own piece and another piece equally, every boundary of either piece is a query point of hers. On the uniform profile with three agents there are at least two boundaries, and a prefix query has a single query point, so each agent needs at least two prefix queries. Since an interval query costs up to two prefix queries, this gives only $3$ interval queries. Theorem~\ref{thm:three} gives $6$ interval queries, and hence also $6$ prefix queries. Query types that reveal the values of several unrelated sets at once would escape the argument.
+The proof uses only that each query concerns one interval, so it also applies to prefix queries, which evaluate $v_i([0,x])$ or invert it: these are interval queries with left endpoint $0$. We formalize only the interval model of Section~\ref{sec:rw}. In the prefix model, however, the bound $6$ for three agents is not new. Lemma~4.3 of~\cite{cubic2026} (boundary certification) shows that, on a run where an agent values its own piece and another piece equally, every boundary of either piece is a query point of that agent. On the uniform profile with three agents there are at least two boundaries, and a prefix query has a single query point, so each agent needs at least two prefix queries. Since an interval query costs up to two prefix queries, this gives only $3$ interval queries. Theorem~\ref{thm:three} gives $6$ interval queries, and hence also $6$ prefix queries. Query types that reveal the values of several unrelated sets at once would escape the argument.
 
 \subsection{Comparison of the bounds}
 \label{sec:comparetable}
@@ -338,17 +350,22 @@ The proof uses only that each query concerns one interval, so it also applies to
 For every $n$, $n\lfloor n/2\rfloor \ge n(n-1)/2$, with equality when $n$ is odd, so Theorem~\ref{thm:sharp} is at least as strong as Theorem~\ref{thm:procaccia}. For example, it gives $2,3,8,10$ for $n=2,3,4,5$, where $n(n-1)/2$ gives $1,3,6,10$. With Theorem~\ref{thm:twice}, the bound for $n=3$ becomes $6$. The following table lists the explicit lower bounds for small $n$ in the interval-query model.
 
 \begin{center}
+\begin{minipage}{\textwidth}
+\centering
 \small
+\captionof{table}{Explicit lower bounds on the number of Robertson--Webb queries for exact envy-free cake cutting with $n$ agents, in the interval-query model, together with the best upper bounds we know of.}
+\label{tab:bounds}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 $n$ & 2 & 3 & 4 & 5 & 6 \\
 \midrule
 Procaccia, $n(n-1)/2$ (Theorem~\ref{thm:procaccia}) & 1 & 3 & 6 & 10 & 15 \\
 Boundary counting, $n\lfloor n/2\rfloor$ (Theorem~\ref{thm:sharp}) & 2 & 3 & 8 & 10 & 18 \\
-This note, $n\max(\lfloor n/2\rfloor,2)$ (Theorem~\ref{thm:twice}) & 2 & \textbf{6} & 8 & 10 & 18 \\
-Best upper bound we know of & 2 & 13--14 & & & \\
+This paper, $n\max(\lfloor n/2\rfloor,2)$ (Theorem~\ref{thm:twice}) & 2 & \textbf{6} & 8 & 10 & 18 \\
+Best upper bound we know of & 2 & 13--14 & --- & --- & --- \\
 \bottomrule
 \end{tabular}
+\end{minipage}
 \end{center}
 
 For four agents the best protocol we know of~\cite{amanatidis2018} improves the roughly $600$ queries of the four-agent protocol of Aziz and Mackenzie~\cite{azizmackenzie4} by a factor of about $3.4$.
@@ -371,7 +388,7 @@ Theorem 4.1 of~\cite{cubic2026} states that for $n\ge 10$, every deterministic p
 
 \begin{itemize}
 \item \emph{Three agents.} The deterministic Robertson--Webb complexity of exact envy-free cake cutting for three agents lies between $6$ (Theorem~\ref{thm:three}) and $13$ or $14$ (Selfridge--Conway). As noted after the proof, the uniform adversary cannot give more than $6$; a better lower bound needs adversaries whose answers are not uniform. On the other side, it is natural to ask whether some protocol uses fewer queries than Selfridge--Conway.
-\item \emph{Four or more agents.} For $n\ge 4$ Theorem~\ref{thm:twice} adds nothing to boundary counting. The gap between the small-$n$ lower bounds in the table above and the known protocols is large.
+\item \emph{Four or more agents.} For $n\ge 4$ Theorem~\ref{thm:twice} adds nothing to boundary counting. The gap between the small-$n$ lower bounds in Table~\ref{tab:bounds} and the known protocols is large.
 \item \emph{Formal upper bounds.} We certify cut-and-choose as a $2$-query protocol in Lean but prove Selfridge--Conway only as an existence theorem. A Lean proof of a concrete query count for Selfridge--Conway would make the three-agent gap fully machine-checked.
 \item \emph{Randomized protocols} are outside our model.
 \end{itemize}
@@ -382,7 +399,7 @@ Theorem 4.1 of~\cite{cubic2026} states that for $n\ge 10$, every deterministic p
 We looked for an earlier statement of a lower bound above $3$ for exact envy-free cake cutting with three agents, or of the fact that every agent must be queried twice. We read or searched the following.
 \begin{itemize}
 \item Procaccia's lower-bound paper~\cite{procaccia2009} in full, and his handbook chapter~\cite{procacciahandbook}, which surveys the lower bounds of Stromquist, Procaccia and Kurokawa, Lai and Procaccia, and the Edmonds--Pruhs bound for proportionality. Neither states a bound for a fixed small number of agents.
-\item The $\Theta(n^3)$ paper~\cite{cubic2026} (its overview, Section~4 and Lemma~4.2) and its Lean repository~\cite{cubicrepo}. Its explicit lower bound is stated for $n\ge 10$; the consequence for prefix queries is discussed in Section~\ref{sec:three}.
+\item The $\Theta(n^3)$ paper~\cite{cubic2026} (its overview, Section~4 and Lemmas~4.2--4.3) and its Lean repository~\cite{cubicrepo}. Its explicit lower bound is stated for $n\ge 10$; the consequence for prefix queries is discussed in Section~\ref{sec:three}.
 \item Papers on the query complexity of related problems: Brânzei and Nisan~\cite{branzeinisan2022}, whose table of bounds for three agents concerns connected $\varepsilon$-envy-free allocations; Stromquist~\cite{stromquist2008}; and Hollender and Rubinstein~\cite{hollenderrubinstein2023}.
 \item Protocol papers that report query counts and survey lower bounds: Aziz and Mackenzie for four agents~\cite{azizmackenzie4}, Amanatidis et al.~\cite{amanatidis2018} and Segal-Halevi et al.~\cite{segalhalevi2016}.
 \item Teaching material: the October 2026 lecture notes of Akrami~\cite{akrami2026}, whose table of known bounds gives, for three agents, only the upper bound $14$ and, as a lower bound, Procaccia's $\Omega(n^2)$.
@@ -431,8 +448,14 @@ Two queries per agent, $n\ge 3$ (Theorem~\ref{thm:twice}) & \lean{Cake.each\_age
 \end{tabular}
 \end{center}
 
-\section{Reproducibility}
+\section{The Lean artifact}
 \label{sec:repro}
+
+The Lean development and the sources of this paper are available in the public repository~\cite{ourrepo}
+\begin{center}
+\url{https://github.com/lollococce/lean-envy-free-cake-cutting}.
+\end{center}
+The Lean sources described in this paper are those of commit \lean{e66cfcd} (\emph{Headline the three-agent result: three agents need six queries}) on the \lean{main} branch; the paper sources are in the directory \lean{paper/} of the same repository. The code is released under the MIT license.
 
 The development uses Lean \texttt{v4.37.0} (toolchain file \lean{lean-toolchain}: \lean{leanprover/lean4:v4.37.0}) and Mathlib \texttt{v4.37.0}, pinned in \lean{lake-manifest.json} to commit \lean{b19a33db3379b26e9dd8e640ee93c4f0548fca0a}~\cite{demoura2021,mathlib2020}. With \lean{elan} installed, from the repository root:
 \begin{verbatim}
@@ -444,13 +467,17 @@ The sources contain no \lean{sorry}, \lean{admit}, \lean{native\_decide} or cust
 \begin{verbatim}
 '<name>' depends on axioms: [propext, Classical.choice, Quot.sound]
 \end{verbatim}
-The audited declarations are those in the table of Section~\ref{sec:map}. We rebuilt the project at the commit used for this note and reproduced this output exactly. Building the library emits Mathlib linter warnings about importing \lean{Mathlib} without the module system; these do not affect the proofs.
+The audited declarations are those in the table of Section~\ref{sec:map}. We rebuilt the project at commit \lean{e66cfcd} and reproduced this output exactly. Building the library emits Mathlib linter warnings about importing \lean{Mathlib} without the module system; these do not affect the proofs.
 
-The paper sources are in \lean{paper/} and can be built with \lean{pdflatex} and \lean{bibtex} (see \lean{paper/README.md}).
+The paper sources can be built with \lean{pdflatex} and \lean{bibtex} (see \lean{paper/README.md}).
 
 \section{Conclusion}
 
 We proved in Lean~4 that a deterministic Robertson--Webb protocol for exact envy-free cake cutting must query every agent at least twice when $n\ge 3$, so three agents need at least $6$ queries, up from $3$. The proof is a short indistinguishability argument that exploits the fact that one interval query reveals only one number. The same development formalizes the classical existence results, Procaccia's bound with the constant $n(n-1)/2$ and the boundary-counting bound $n\lfloor n/2\rfloor$, which gives the exact complexity $2$ for two agents. Since the deterministic complexity is now known to be $\Theta(n^3)$~\cite{cubic2026}, these results matter only for small $n$, where they are the largest explicit lower bounds we know of. The development may also be useful as a small, self-contained formalization of the Robertson--Webb model and of indistinguishability arguments, for example as a contribution to a shared library such as EconCSLib.
+
+\section*{Acknowledgements}
+
+This work was produced with substantial assistance from AI agents, which wrote the Lean code, carried out the literature search and drafted the text of this paper at the author's direction. The author is responsible for the content of the paper, including the correctness of the statements and the accuracy of the citations.
 
 \bibliographystyle{plain}
 \bibliography{references}
